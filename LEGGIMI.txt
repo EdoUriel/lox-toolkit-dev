@@ -1,0 +1,8 @@
+LOX Laboratorio Arcano 0.1 — prototipo
+
+Estrarre TUTTI i file nella stessa cartella, quindi aprire index.html in Chrome o Edge. Il pulsante Genera Glifi apre glifi.html; il pulsante Analizza nel Laboratorio Arcano riporta la composizione al laboratorio. Non separare i due HTML.
+Per un salvataggio locale affidabile usare lo stesso browser e la stessa origine; se il browser blocca il salvataggio da file locali, esportare i profili oppure servire la cartella con un server HTTP locale.
+
+Il motore dei calcoli è preliminare: non valida tutte le interazioni specifiche. Riti non implementati. Il Rituale Estemporaneo calcola Erudizione e PM raddoppiati e Naga invariato, ma non il tempo di formulazione. Raffinazione applicata dopo il raddoppio dei PM, come ipotesi operativa già discussa. Debolezza: una quantità complessiva, ripartizione al lancio. Nessuna modifica al portale pubblico.
+
+Verifiche: sintassi JavaScript di entrambi gli HTML, due casi di calcolo e corrispondenza dei 103 identificativi. Collaudo browser bloccato dall’ambiente; interfaccia e trasferimento effettivo da verificare.
