@@ -4,11 +4,15 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'riti.html'
+      - 'catalogo.json'
       - 'tests/**'
       - '.github/workflows/arcano.yml'
   pull_request:
     paths:
       - 'index.html'
+      - 'riti.html'
+      - 'catalogo.json'
       - 'tests/**'
   workflow_dispatch:
 permissions:
