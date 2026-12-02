@@ -85,3 +85,13 @@ Preservare senza modifiche non concordate grafica approvata, glifi originali, pr
 2. Definire nel manuale (con approvazione) solo eventuali ambiguità dei Rituali Estemporanei, poi completare l'indicatore del tempo e i relativi test.
 3. Verificare sistematicamente le incompatibilità ancora non coperte, le Armoniche con strutture modulari e l'esportazione dei Riti in Glifi.
 4. Raccogliere feedback del playtest con caso riproducibile, formula, profilo, risultato atteso/ottenuto e commit del sito.
+
+### Collaudo browser Riti — 2 dicembre 2026
+
+- **Eseguito sulla pagina Dev pubblicata**: https://edouriel.github.io/lox-toolkit-dev/riti.html ; report completo https://agent.tinyfish.ai/runs/21e69b18-9529-404e-ac26-ae2de4513700 .
+- Caricamento riuscito del catalogo contenente 103 Armoniche. Il selettore del Rito **filtra** Tempo, Tecnica e categorie vietate; non tutte le 103 sono selezionabili nel Rito.
+- Due partecipanti (Officiante + 1 Mago), aggiunta e rimozione verificate; Erudizione Pyros regolata senza scrivere Profili; Vettore a Tocco apportato da un Mago, Danno da Fuoco dall'altro.
+- Risultato formulabile: Naga complessivo **2**, Eridu **1**, Magia Officiante **4**, **1 Fase da 30 minuti**, contributi Naga 1 per Mago e **2 PM complessivi per Mago** (mantenimento + costo finale). Simulacro da **300 monete** applicato come riduzione nominale **−1** al secondo Mago, con Naga individuale minimo 1.
+- Casi invalidi rilevati: assenza del Vettore, partecipante senza Armoniche, Erudizione Pyros insufficiente. Nessun errore JavaScript osservato nel percorso di prova.
+- **Limite del test:** non è ancora una copertura browser esaustiva delle formule straordinarie Naga >10, delle quantità elevate, del sacrificio, di tutti i livelli di Simulacro e delle interruzioni durante le Fasi. I test CI verificano separatamente i calcoli individuali e le soglie.
+- Ultima verifica GitHub Actions dopo aggiornamento workflow: **successo** https://github.com/EdoUriel/lox-toolkit-dev/actions/runs/46815510903 (commit `c7c914f`); GitHub Pages pubblicate con successo sul medesimo commit (run `46815509629`).
