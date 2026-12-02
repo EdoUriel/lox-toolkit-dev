@@ -189,6 +189,25 @@ check('Excessive character Erudizione allocation rejected',()=>{
   const r=compute(base,q);
   assert(r.errors.some(s=>s.includes('oltre il totale')));
 });
+check('Rituale counts all harmonics and rounds up',()=>{
+ for(let q=1;q<=7;q++){
+  const r=compute(ready(['SKEDIA'],['KEFON'],['ENER AXON'],['PIRO TROS',q]),p,true);
+  assert.equal(r.ritualUnits,3+q);
+  assert.equal(r.ritualRounds,Math.ceil((3+q)/2));
+ }
+});
+check('Rituale includes accessorie and vector quantities',()=>{
+ const r=compute(ready(['SKEDIA'],['KEFON'],['ENER AXON',2],['PIRO TROS',2],['KAT']),p,true);
+ assert.equal(r.ritualUnits,7);assert.equal(r.ritualRounds,4);
+ assert.equal(r.naga,4);assert.equal(r.pm,7);
+});
+check('Ordinary formula has no ritual timer',()=>{
+ const r=compute(base,p);assert.equal(r.ritualRounds,null);
+});
+check('Rituale rejects Contingenza and alternative technique',()=>{
+ const r=compute(ready(['SKEDIA'],['KENT'],['ENER AXON'],['PIRO TROS'],['TERO']),p,true);
+ assert(r.errors.some(e=>e.includes('Rituale:')));
+});
 if(process.argv.includes('--list')) {
   for(const f of fixtures) process.stdout.write(f.r+' | '+f.n+' | '+f.v+' | '+f.a+'\n');
   process.exit(0);
