@@ -92,8 +92,8 @@ function drawMage(m,i){
  const block=make('div');block.append(make('h3','Armoniche apportate'));
  for(let j=0;j<m.lines.length;j++){
   const l=m.lines[j],a=by[l.code];const line=make('div','','line');
-  line.append(make('span',a.nome+' · '+a.famiglia));
-  line.append(field('Quantità',l.qty,v=>{l.qty=v;verify()},1,999));
+  const desc=make('span',a.nome+' · '+a.famiglia);desc.title=a.id==='THAS ASTEN'?'Armonica modulare: acquista la potenza complessiva; al lancio ripartisci i livelli (2 per grado di peggioramento dell’Affinità, 1 per D10). Minimo 1 grado e 1D10. Esempio: 5 livelli = 1 grado e 3D10 oppure 2 gradi e 1D10.':a.descrizione_fonte;line.append(desc);
+  line.append(field('Quantità',l.qty,v=>{l.qty=v;verify()},a.id==='THAS ASTEN'?3:1,a.grafica.quantita_massima_interfaccia));
   const b=make('button','Elimina');b.onclick=()=>{m.lines.splice(j,1);refresh()};line.append(b);block.append(line);
  }
  const picker=make('div','','line');
@@ -106,7 +106,7 @@ function drawMage(m,i){
  }
  const add=make('button','Aggiungi Armonica');add.onclick=()=>{
   const a=by[select.value],existing=m.lines.find(l=>l.code===a.id);
-  if(existing){existing.qty+=1}else m.lines.push({code:a.id,qty:1});
+  if(existing){existing.qty=Math.min(a.grafica.quantita_massima_interfaccia,existing.qty+1)}else m.lines.push({code:a.id,qty:a.id==='THAS ASTEN'?3:1});
   refresh();
  };
  picker.append(select,add);block.append(picker);card.append(block);$('participants').append(card);
@@ -117,12 +117,12 @@ function measure(m){
  for(const l of m.lines){
   const a=by[l.code],q=l.qty;count+=q;
   if(!a){errors.push('Armonica sconosciuta '+l.code);continue}
-  if(!Number.isInteger(q)||q<1||(!a.grafica.quantita_modificabile&&q!==1))errors.push('Quantità non valida: '+a.nome);
+  if(!Number.isInteger(q)||q<1||q>a.grafica.quantita_massima_interfaccia||(!a.grafica.quantita_modificabile&&q!==1))errors.push('Quantità non valida: '+a.nome);
   const c=a.costo_erudizione_unitario;
   if(!Number.isFinite(c)){errors.push('Costo non definito: '+a.nome);continue}
   if(a.elemento)used[a.elemento]+=c*q;else neutral+=c*q;
   if(a.id==='KAT')refine+=q;else base+=c*q;
-  if(a.id==='THAS ASTEN')errors.push('Debolezza: occorre distinguere gradi e D10; ripartizione non supportata');
+  if(a.id==='THAS ASTEN'&&q<3)errors.push('Debolezza richiede almeno 3 livelli');
  }
  for(const e of elements)if(used[e]>(m.eru[e]||0))errors.push('Erudizione insufficiente: '+e);
  const free=elements.reduce((sum,e)=>sum+Math.max(0,(m.eru[e]||0)-used[e]),0);
@@ -192,7 +192,7 @@ $('add-mage').onclick=()=>{mages.push(newMage());refresh()};
   if(A.length!==103)throw new Error('Catalogo incompleto ('+A.length+')');
   by=Object.fromEntries(A.map(a=>[a.id,a]));
   allow=A.filter(a=>!['Formulazione','Tecnica'].includes(a.categoria)&&
-   !['OKET','TERO','MEN GIR','MEN AGON','MEN HEMA','THAS ASTEN'].includes(a.id));
+   !['OKET','TERO','MEN GIR','MEN AGON','MEN HEMA'].includes(a.id));
   loadProfiles();refresh();
  }catch(e){$('results').textContent='Impossibile caricare il catalogo: '+e.message;$('results').className='err'}
 })();
