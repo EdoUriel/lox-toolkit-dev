@@ -61,3 +61,27 @@ Preservare senza modifiche non concordate grafica approvata, glifi originali, pr
 - Formula **deliberatamente non completa**, perché priva di effetto e con Erudizione non assegnata. Dopo il ritorno il Laboratorio segnala correttamente «Manca un effetto» e «Erudizione neutra insufficiente (richiesti 2, disponibili 0)»; Naga=2, PM=2, Eridu=0. **Il successo del trasporto non costituisce collaudo di un incantesimo canonico valido né delle quantità >1.**
 - Non sono stati cancellati profili o Grimori. Il test è avvenuto sul sito pubblico Dev, non sul repository stabile.
 - **Aperto**: ripetere su una formula canonica completa con Erudizione allocata, quantità multiple e modifiche nel Generatore, verificando anche le eventuali differenze di interpretazione dei glifi.
+
+## Sviluppo successivo — 2 dicembre 2026
+
+### Suite permanente e GitHub Actions
+
+- Fixture immutabile delle **80 formule ufficiali** del foglio 4.1: `tests/fixtures/4.1-canonici.json.gz.b64` (JSON UTF-8 compresso gzip e codificato Base64; contiene riga originale, nome, valori Naga/PM, Eridu, investimenti per Elemento e Neutre, formulazione, tecnica e Armoniche). SHA-256 del JSON decompresso `533b6a784b10316f5a3bd77b2853ff48dbd0ffb85f08476f9882812bfa0c7023`.
+- Runner senza dipendenze esterne `node tests/arcano.test.cjs`: estrae il catalogo e la **funzione compute reale** da `index.html`, confronta tutte le formule e testa incompatibilità e riepiloghi numerici. Comando diagnostico `node tests/arcano.test.cjs --list`.
+- Runner `node tests/riti.test.cjs`: verifica sintassi JavaScript del modulo Riti, thresholds dei Simulacri, contributi individuali, Naga, PM, Raffinazione, Erudizione e filtro Armoniche proibite.
+- Workflow `.github/workflows/arcano.yml`: su push/PR dei file interessati esegue entrambi i runner in Node 22. **CI verificata**: 102/102 test canonici e regole generali + 21/21 test Riti = **123/123 superati** (run https://github.com/EdoUriel/lox-toolkit-dev/actions/runs/46814701657, commit `706d73c2`). Le correzioni precedenti del runner dei Riti hanno prodotto due esecuzioni fallite; tali fallimenti riguardavano il codice del test, non il motore, e sono stati corretti e ricollaudati.
+
+### Riti collettivi (§4.13)
+
+- Creato `riti.html`, collegato dal selettore «Rito» in `index.html`, senza alterare glifi, Profili o Grimori. Il modulo recupera il catalogo corrente (103 Armoniche) e legge i Profili dalla memoria locale del Laboratorio **senza scriverli**.
+- Supporta Officiante, partecipanti, contributi in Armoniche e quantità, Erudizione elementale e neutra, FAT naturale e Naga individuale massimo 10, selezione del Vettore, Simulacri secondo soglie 300/600/1200/2400/4000 monete o sacrificio, Raffinazione, Naga/Eridu complessivi, Fasi da 30 minuti e pagamenti individuali (mantenimento per ciascuna Fase + costo finale). Verifica la disponibilità totale dei PM e il limite dei partecipanti guidati dall'Officiante.
+- Non offre le modalità individuali incompatibili (Tempo, Tecnica, Durata, Canalizzazione, Contingenza). «Debolezza a un Elemento» è esclusa dal selettore per l'impossibilità attuale di distinguere in modo fedele D10 e gradi. Tale esclusione è temporanea e **non cambia il manuale**.
+- **Ambito preciso:** calcolatore/compositore di Riti. Non ancora integrato con salvataggi/esportazione delle formule rituali nel Generatore dei Glifi; non sostituisce la procedura di gioco del manuale. Test matematici automatici superati; collaudo browser da registrare separatamente.
+- Per i Rituali Estemporanei resta aperto un punto **regolamentare**: «1 Round ogni 2 Armoniche» non specifica esplicitamente come risolvere un numero dispari di Armoniche e quali componenti contare come Armoniche a tal fine. Non introdurre arrotondamenti o esclusioni non approvati. Costo, tecnica obbligatoria e divieti attuali restano già codificati.
+
+### Prossimi controlli
+
+1. Collaudare `riti.html` nella GitHub Pages pubblicata, inclusi una composizione valida, i Simulacri e i casi di errore; distinguere il risultato browser dalla CI.
+2. Definire nel manuale (con approvazione) solo eventuali ambiguità dei Rituali Estemporanei, poi completare l'indicatore del tempo e i relativi test.
+3. Verificare sistematicamente le incompatibilità ancora non coperte, le Armoniche con strutture modulari e l'esportazione dei Riti in Glifi.
+4. Raccogliere feedback del playtest con caso riproducibile, formula, profilo, risultato atteso/ottenuto e commit del sito.
