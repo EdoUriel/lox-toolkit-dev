@@ -161,6 +161,7 @@ function verify(){
   return {maintenance,total:maintenance*phases+r.pm};
  });
  mages.forEach((m,i)=>{
+  if(m.pmAvailable>maxPM(m))errors.push(m.name+': PM disponibili oltre il massimo del profilo ('+maxPM(m)+')');
   if(totalPM[i].total>m.pmAvailable)
    errors.push(m.name+': PM insufficienti per completare il Rito ('+totalPM[i].total+' richiesti, '+m.pmAvailable+' disponibili)');
  });
