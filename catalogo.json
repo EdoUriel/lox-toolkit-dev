@@ -2530,7 +2530,7 @@
       "modello_costo": "fixed_per_unit",
       "livelli_neutri_supplementari": null,
       "testo_costo_fonte": "3.0",
-      "descrizione_fonte": "L'incantesimo colpisce la riserva mentale e magica del bersaglio invece del suo corpo. Ogni Armonica conferisce 1D10 di attacco che supera le armature fisiche: per ogni dado riuscito vengono sottratti 8 PM (Punti Mente), senza infliggere danni ai PV. L'effetto può essere contrastato mediante scudi di Energia, Acqua o Terra e dalla Copertura Totale, secondo le normali regole di difesa. Si applica l’Affinità difensiva del bersaglio verso Morte: ogni D10 efficace sottrae 16 PM se Debole, 8 PM se Normale e 4 PM se Resistente. I PM non possono scendere sotto zero.",
+      "descrizione_fonte": "L'incantesimo colpisce la riserva mentale e magica del bersaglio invece del suo corpo. Ogni Armonica conferisce 1D10 di attacco che supera le armature fisiche: per ogni dado riuscito vengono sottratti 8 PM (Punti Mente), senza infliggere danni ai PV. L'effetto può essere contrastato mediante scudi di Energia, Acqua o Terra e dalla Copertura Totale, secondo le normali regole di difesa. Si applica l’Affinità difensiva del bersaglio verso Morte: ogni D10 efficace sottrae 16 PM se Debole, 8 PM se Normale e 4 PM se Resistente. Un 10 naturale d’Attacco che supera le Difese applica il Critico ×2 ai PM sottratti, secondo 3.9. I PM non possono scendere sotto zero.",
       "riferimento_regole": {
         "foglio": "4 La Magia",
         "riga": 313
