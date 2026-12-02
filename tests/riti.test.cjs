@@ -73,5 +73,54 @@ check('Debolezza modulare: potenza unica e minimo tre livelli',()=>{
  assert.equal(r.used.Thanatos,5);assert.equal(r.naga,5);assert.equal(r.pm,5);assert.equal(r.count,5);assert.deepEqual(r.errors,[]);
  assert(measure(mk([['THAS ASTEN',2]])).errors.some(e=>e.includes('almeno 3 livelli')));
 });
+// Exercise the real transport helpers, without modifying participant profiles or the catalog.
+const bridge=new Function(extract('function riteGlyphLines(','function saveRiteDraft()')+
+ '\nreturn {riteGlyphLines,validateRiteGlyphs,applyRiteGlyphs};')();
+const allow=catalog.filter(a=>!['Formulazione','Tecnica'].includes(a.categoria)&&
+ !['OKET','TERO','MEN GIR','MEN AGON','MEN HEMA'].includes(a.id));
+const party=[mk([['ENER AXON',1],['PIRO TROS',2]],{name:'Officiante',pmAvailable:24,simValue:300}),mk([['PIRO TROS',3]],{name:'Mago',pmAvailable:18,sacrifice:true})];
+check('Rito glyph export preserves distinct contributions and quantities',()=>{
+ assert.deepEqual(bridge.riteGlyphLines(party),[
+  {code:'ENER AXON',qty:1,mage:0},{code:'PIRO TROS',qty:2,mage:0},{code:'PIRO TROS',qty:3,mage:1}]);
+});
+check('Rito glyph return preserves original profiles, PM, simulacra and separate contributions',()=>{
+ const original=JSON.stringify(party);
+ const imported=bridge.validateRiteGlyphs(bridge.riteGlyphLines(party),allow,party.length);
+ const returned=bridge.applyRiteGlyphs(party,imported);
+ assert.deepEqual(bridge.riteGlyphLines(returned),imported);
+ for(let i=0;i<party.length;i++){
+  const {lines:oldLines,...old}=party[i];const {lines:newLines,...now}=returned[i];
+  assert.deepEqual(now,old);assert.deepEqual(measure(returned[i]),measure(party[i]));
+ }
+ assert.equal(JSON.stringify(party),original);
+});
+check('Rito glyph return preserves rearranged order and edited quantities',()=>{
+ const lines=bridge.riteGlyphLines(party).reverse();lines[0].qty=4;
+ const returned=bridge.applyRiteGlyphs(party,bridge.validateRiteGlyphs(lines,allow,2));
+ assert.deepEqual(bridge.riteGlyphLines(returned),lines);
+ assert.equal(returned[1].lines[0].qty,4);
+});
+check('Rito glyph return rejects unassigned new harmonics before explicit assignment',()=>{
+ const added={code:'THAS ASTEN',qty:5};
+ const lines=bridge.validateRiteGlyphs([...bridge.riteGlyphLines(party),added],allow,2);
+ assert.throws(()=>bridge.applyRiteGlyphs(party,lines),/Assegna/);
+ lines.at(-1).mage=1;const returned=bridge.applyRiteGlyphs(party,lines);
+ assert.equal(returned[1].lines.at(-1).code,'THAS ASTEN');assert.equal(returned[1].lines.at(-1).qty,5);
+});
+check('Rito glyph return rejects forbidden codes, out-of-range quantities and invalid participants',()=>{
+ for(const item of [{code:'SINTO',qty:1,mage:0},{code:'PIRO TROS',qty:11,mage:0},{code:'PIRO TROS',qty:1,mage:2},{code:'UNKNOWN',qty:1,mage:0},null]){
+  assert.throws(()=>bridge.validateRiteGlyphs([item],allow,2));
+ }
+});
+check('Rito glyph return never silently merges duplicate codes within one mage',()=>{
+ const lines=bridge.riteGlyphLines(party);lines.push({code:'PIRO TROS',qty:1,mage:0});
+ assert.throws(()=>bridge.applyRiteGlyphs(party,lines),/duplicata/);
+ assert.equal(party[0].lines.length,2);
+});
+check('Rito glyph return handles removal and empty composition without losing participant data',()=>{
+ const returned=bridge.applyRiteGlyphs(party,[]);
+ assert.equal(returned.length,2);assert.equal(returned[0].pmAvailable,24);
+ assert.deepEqual(returned.map(m=>m.lines),[[],[]]);
+});
 console.log('LOX §4.13 regression: '+(checks-fail)+'/'+checks+' checks passed');
 if(failures.length){failures.forEach(x=>console.error('FAIL '+x));process.exitCode=1;}
