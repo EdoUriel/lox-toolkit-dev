@@ -53,3 +53,11 @@ Preservare senza modifiche non concordate grafica approvata, glifi originali, pr
 - **Effettuato:** lettura dei metadati Dev; accesso e inventario dell'albero GitHub; verifica della presenza del codice UI v0.6, del link verso `glifi.html` e del segnaposto Riti; accesso alla Seconda Stesura e lettura dei titoli e delle prime sezioni del capitolo 4 e di formule campione del foglio 4.1.
 - **Non effettuato in questa sessione al momento della creazione:** esecuzione dei 1.092 test pregressi; suite permanente; verifica del ritorno dal Generatore nel browser; collaudo del deploy pubblico; audit completo delle incompatibilità.
 - **Da registrare dopo ogni intervento:** commit SHA, file coinvolti, comandi/test realmente eseguiti, risultati, link Pages osservato e anomalie residue.
+
+## Collaudo browser — 2 dicembre 2026, TinyFish
+
+- **Eseguito sull'app Pages** `https://edouriel.github.io/lox-toolkit-dev/` (interfaccia Laboratorio Arcano v0.6). Report: https://agent.tinyfish.ai/runs/d6e11593-cf15-4813-a571-2809c7f615eb .
+- Test di trasporto: `TAKI ×1, KEFON ×1, AFE ×1` dal Laboratorio al Generatore 2.5.7 e ritorno via **«Analizza nel Laboratorio Arcano»**. Il Laboratorio riceve i tre codici e le quantità esattamente uguali; nessun errore di trasmissione osservato.
+- Formula **deliberatamente non completa**, perché priva di effetto e con Erudizione non assegnata. Dopo il ritorno il Laboratorio segnala correttamente «Manca un effetto» e «Erudizione neutra insufficiente (richiesti 2, disponibili 0)»; Naga=2, PM=2, Eridu=0. **Il successo del trasporto non costituisce collaudo di un incantesimo canonico valido né delle quantità >1.**
+- Non sono stati cancellati profili o Grimori. Il test è avvenuto sul sito pubblico Dev, non sul repository stabile.
+- **Aperto**: ripetere su una formula canonica completa con Erudizione allocata, quantità multiple e modifiche nel Generatore, verificando anche le eventuali differenze di interpretazione dei glifi.
