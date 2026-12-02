@@ -137,6 +137,58 @@ check('Rituale doubles investment and PM, retains Naga',()=>{
   assert.equal(r.used.Energon,2);
   assert.equal(r.used.Pyros,2);
 });
+check('Canalizzazione: floor(2/3 PM), minimum 1',()=>{
+  const r=compute([...base,...ready(['OKET'])],p);
+  assert.equal(r.maintenance,Math.max(1,Math.floor(r.pm*2/3)));
+});
+check('Durata per Round: floor(1/3 PM), minimum 1',()=>{
+  const r=compute([...base,...ready(['MEN GIR'])],p);
+  assert.equal(r.maintenance,Math.max(1,Math.floor(r.pm/3)));
+});
+check('Durata ad Incontro: no PM maintenance',()=>{
+  const r=compute([...base,...ready(['MEN AGON'])],p);
+  assert.equal(r.maintenance,0);
+});
+check('Durata al Giorno: PM reserved',()=>{
+  const r=compute([...base,...ready(['MEN HEMA'])],p);
+  assert.equal(r.reserved,r.pm);
+  assert.equal(r.daily,true);
+});
+check('Contingenza: PM reserved',()=>{
+  const r=compute([...base,...ready(['TERO'])],p);
+  assert.equal(r.reserved,r.pm);
+  assert.equal(r.contingency,true);
+});
+check('Raffinazione changes PM but not Naga',()=>{
+  const a=compute(base,p),b=compute([...base,...ready(['KAT'])],p);
+  assert.equal(a.naga,b.naga);
+  assert.equal(b.pm,Math.max(1,a.pm-1));
+  assert.equal(b.neutral,a.neutral+3);
+});
+check('Focus and Preparata are cumulative',()=>{
+  const r=compute(ready(['ETO'],['KENT'],['AFE'],['ZOE IAS',4]),p);
+  assert.equal(r.naga,1);
+  assert.equal(r.pm,1);
+  assert.equal(r.used.Zoe,4);
+});
+check('Eridu excludes neutral harmonics',()=>{
+  const r=compute([...base,...ready(['KAT'])],p);
+  assert.equal(r.eridu,2);
+});
+check('Magia + Naga numerical summary',()=>{
+  const r=compute(base,p);
+  assert.equal(r.difficulty,p.INT+p.DET+r.naga);
+});
+check('Natural FAT never lifts individual Naga ceiling above 10',()=>{
+  const q={...p,FAT:20};
+  const r=compute(ready(['SINTO'],['KEFON'],['ENER AXON',4],['PIRO TROS',10]),q);
+  assert(r.errors.some(s=>s.includes('Naga superiore')));
+});
+check('Excessive character Erudizione allocation rejected',()=>{
+  const q={...p,INT:2,DET:2};
+  const r=compute(base,q);
+  assert(r.errors.some(s=>s.includes('oltre il totale')));
+});
 if(process.argv.includes('--list')) {
   for(const f of fixtures) process.stdout.write(f.r+' | '+f.n+' | '+f.v+' | '+f.a+'\n');
   process.exit(0);
