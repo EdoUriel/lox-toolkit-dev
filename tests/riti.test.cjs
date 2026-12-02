@@ -61,8 +61,11 @@ check('Character total Erudizione enforced',()=>{
  assert(measure(m).errors.some(e=>e.includes('oltre il totale')));
 });
 check('Rito disallows incompatible ordinary modes',()=>{
+ const start=script.indexOf('allow=A.filter('),end=script.indexOf(';',start);
+ assert(start>=0&&end>start,'missing filter');
+ const allowed=new Function('A','return '+script.slice(start+'allow='.length,end))(catalog);
  for(const id of ['TAKI','SINTO','ETO','SKEDIA','KEFON','SIGE','KENT','OKET','TERO','MEN GIR','MEN AGON','MEN HEMA','THAS ASTEN']){
-  assert(script.includes(id),'Missing prohibited mode: '+id);
+  assert(!allowed.some(a=>a.id===id),'Prohibited harmonic available: '+id);
  }
 });
 console.log('LOX §4.13 regression: '+(checks-fail)+'/'+checks+' checks passed');
