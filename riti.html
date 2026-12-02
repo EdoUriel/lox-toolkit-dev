@@ -153,6 +153,8 @@ function verify(){
   if(!r.count)errors.push(m.name+': nessuna Armonica apportata');
  });
  if(vectors!==1)errors.push('È necessario esattamente un Vettore nell’intera Darmaequazione');
+ const combined=mages.flatMap(m=>m.lines);
+ if(combined.some(l=>l.code==='AFE')&&combined.some(l=>['Danno','Difesa'].includes(by[l.code]?.categoria)))errors.push('Tocco incompatibile con Danno e Difesa attiva');
  if(!effects)errors.push('Manca un effetto nella Darmaequazione');
  const phases=Math.max(0,...results.map(r=>r.count)),minutes=phases*30;
  const naga=results.reduce((a,r)=>a+r.naga,0);
