@@ -15,7 +15,7 @@ const elements=['Pyros','Idros','Lithos','Stratos','Energon','Morphe','Zoe','Tha
 function extract(prefix,suffix){let a=script.indexOf(prefix),b=script.indexOf(suffix,a+prefix.length);assert(a>=0&&b>a);return script.slice(a,b).trim()}
 const money=new Function('return '+extract('const money=','const N=').replace(/^const money=/,'').replace(/;$/,'')+';')();
 const measure=new Function('elements','by','money','return ('+
- 'function measure('+extract('function measure(','function verify()')+');')(elements,by,money);
+ extract('function measure(','function verify()')+');')(elements,by,money);
 const mk=(lines=[],patch={})=>({...{
   name:'Mago di prova',INT:60,DET:60,FAT:10,CAR:60,simValue:0,sacrifice:false,
   eru:Object.fromEntries(elements.map(e=>[e,15])),lines:lines.map(([code,qty=1])=>({code,qty}))
