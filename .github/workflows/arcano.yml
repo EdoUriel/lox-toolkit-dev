@@ -22,4 +22,6 @@ jobs:
         with:
           node-version: '22'
       - name: Verifica le 80 formule canoniche e i vincoli
-        run: node tests/arcano.test.cjs
+        run: |
+          node tests/arcano.test.cjs
+          node tests/riti.test.cjs
