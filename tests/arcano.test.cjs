@@ -50,7 +50,7 @@ function parseHarmonics(f) {
     let code = lookup(name);
     if (!code && /^Debolezza al Fuoco:/i.test(name)) {
       // Manual §4.11.10: 1 degree (2 levels) + 3 application dice (3 levels) = 5.
-      // The current UI does not separately represent degree and dice: tracked limitation.
+      // Modular power is purchased at formulation; allocation is decided at casting.
       code = 'THAS ASTEN';
       lines.push({code,qty:5});
       continue;
@@ -207,6 +207,12 @@ check('Ordinary formula has no ritual timer',()=>{
 check('Rituale rejects Contingenza and alternative technique',()=>{
  const r=compute(ready(['SKEDIA'],['KENT'],['ENER AXON'],['PIRO TROS'],['TERO']),p,true);
  assert(r.errors.some(e=>e.includes('Rituale:')));
+});
+check('Debolezza modular power is paid once, minimum three levels',()=>{
+ const x=ready(['SINTO'],['KEFON'],['ENER AXON'],['THAS ASTEN',5]);
+ const r=compute(x,p);assert.equal(r.used.Thanatos,5);assert.equal(r.naga,7);assert.equal(r.pm,7);assert.deepEqual(r.errors,[]);
+ assert(r.notes.some(n=>n.includes('2 per grado')&&n.includes('1 per D10')));
+ assert(compute(ready(['SINTO'],['KEFON'],['ENER AXON'],['THAS ASTEN',2]),p).errors.some(e=>e.includes('almeno 3 livelli')));
 });
 if(process.argv.includes('--list')) {
   for(const f of fixtures) process.stdout.write(f.r+' | '+f.n+' | '+f.v+' | '+f.a+'\n');
