@@ -35,11 +35,11 @@ header{display:flex;align-items:center;gap:15px;flex-wrap:wrap}
 <div class="grid"><label>Officiante <select id="officiant"></select></label><div><button id="add-mage">Aggiungi partecipante</button></div></div>
 </section>
 <div id="participants"></div>
-<section><h2>Verifica del Rito</h2><div id="metrics" class="grid"></div><div id="results" role="status" aria-live="polite"></div></section>
+<section><h2>Verifica del Rito</h2><div id="metrics" class="grid"></div><div id="results" role="status" aria-live="polite"></div><button id="glyph" disabled>Genera Glifi del Rito</button><p id="glyph-status" role="status" aria-live="polite"></p><div id="glyph-assignment" hidden></div></section>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-let A=[],by={},allow=[],profiles=[],mages=[],off=0;
+let A=[],by={},allow=[],profiles=[],mages=[],off=0,pendingGlyphs=null;
 const elements=['Pyros','Idros','Lithos','Stratos','Energon','Morphe','Zoe','Thanatos'];
 const clone=x=>JSON.parse(JSON.stringify(x));
 const maxPM=p=>2*p.INT+p.DET+p.CAR+p.FAT;
@@ -136,6 +136,7 @@ function measure(m){
  return {errors,used,neutral,base,refine,discount,naga,pm,count};
 }
 function verify(){
+ $('glyph').disabled=!!pendingGlyphs||!mages.some(m=>m.lines.length);
  const errors=[],results=mages.map(measure);
  const officiant=mages[off];
  if(mages.length<2)errors.push('Il Rito richiede più Maghi');
@@ -183,6 +184,89 @@ function verify(){
  out.append(make('p','Se un partecipante interrompe il Rito, i PM già spesi sono perduti e i Simulacri non vengono consumati. Se il Rito è completato, i Simulacri vengono consumati; la Darmaequazione si risolve immediatamente.'));
  out.append(make('p','I costi riportati sono quelli necessari per completare tutte le Fasi più il costo finale di ciascun Mago. La disponibilità dei PM è verificata sull’intera procedura, senza simulare interruzioni intermedie.'));
 }
+
+const riteDraftKey='lox.arcano.rite.glyph-draft.v1';
+function riteGlyphLines(group){
+ return group.flatMap((m,mage)=>m.lines.map(l=>({code:l.code,qty:l.qty,mage,order:Number.isInteger(l.glyphOrder)?l.glyphOrder:Infinity})))
+  .sort((a,b)=>a.order-b.order).map(({code,qty,mage})=>({code,qty,mage}));
+}
+function validateRiteGlyphs(lines,allowed,participantCount){
+ if(!Array.isArray(lines))throw Error('Darmaequazione non valida');
+ const permitted=Object.fromEntries(allowed.map(a=>[a.id,a]));
+ return lines.map(l=>{
+  if(!l||typeof l.code!=='string'||!Object.hasOwn(permitted,l.code))throw Error('Armonica non ammessa nei Riti: '+(l?.code||'sconosciuta'));
+  const a=permitted[l.code],q=l.qty;
+  if(!Number.isInteger(q)||q<1||q>a.grafica.quantita_massima_interfaccia||(!a.grafica.quantita_modificabile&&q!==1))throw Error('Quantità non valida: '+a.nome);
+  if(l.mage!==undefined&&(!Number.isInteger(l.mage)||l.mage<0||l.mage>=participantCount))throw Error('Partecipante non valido');
+  return {code:l.code,qty:q,...(l.mage===undefined?{}:{mage:l.mage})};
+ });
+}
+function applyRiteGlyphs(group,lines){
+ const updated=group.map(m=>({...m,lines:[]}));
+ lines.forEach((l,glyphOrder)=>{
+  if(!Number.isInteger(l.mage)||!updated[l.mage])throw Error('Assegna ogni nuova Armonica a un partecipante');
+  const target=updated[l.mage];
+  if(target.lines.some(v=>v.code===l.code))throw Error('Armonica duplicata per '+target.name+': '+l.code+'. Usa una sola riga per Armonica e Mago.');
+  target.lines.push({code:l.code,qty:l.qty,glyphOrder});
+ });
+ return updated;
+}
+function saveRiteDraft(){sessionStorage.setItem(riteDraftKey,JSON.stringify({version:1,mages,off}));}
+function draftHash(){history.replaceState(null,'','#bozza-rito');}
+function glyphStatus(msg){$('glyph-status').textContent=msg;}
+function lockAssignment(locked){
+ $('participants').inert=locked;$('officiant').disabled=locked;
+ if(locked){$('add-mage').disabled=true;$('glyph').disabled=true;}else{updateOff();verify();}
+}
+function finishGlyphReturn(lines){
+ const updated=applyRiteGlyphs(mages,lines);
+ mages=updated;pendingGlyphs=null;$('glyph-assignment').hidden=true;$('glyph-assignment').replaceChildren();
+ lockAssignment(false);refresh();
+ try{saveRiteDraft();draftHash();glyphStatus('Darmaequazione importata. Controlla la verifica del Rito.');}
+ catch(e){glyphStatus('Darmaequazione importata, ma non è stato possibile aggiornare la bozza temporanea: '+e.message);}
+}
+function requestGlyphAssignments(lines){
+ pendingGlyphs=lines;
+ const box=$('glyph-assignment');box.replaceChildren();box.hidden=false;
+ box.append(make('p','Assegna al rispettivo Mago ogni Armonica aggiunta nel Generatore. I contributi già attribuiti conservano il proprio partecipante.'));
+ const selects=[];
+ lines.forEach((l,i)=>{
+  if(l.mage!==undefined)return;
+  const label=make('label',by[l.code].nome+' ×'+l.qty);
+  const sel=make('select');option(sel,'','Scegli partecipante');
+  mages.forEach((m,j)=>option(sel,j,(j+1)+'. '+m.name));
+  label.append(sel);box.append(label);selects.push({i,sel});
+ });
+ const accept=make('button','Applica le modifiche'),cancel=make('button','Annulla le modifiche');
+ accept.onclick=()=>{
+  const assigned=lines.map(l=>({...l}));
+  for(const {i,sel} of selects){if(sel.value===''){glyphStatus('Seleziona un partecipante per ogni nuova Armonica.');return;}assigned[i].mage=Number(sel.value);}
+  try{finishGlyphReturn(assigned);}catch(e){glyphStatus(e.message);}
+ };
+ cancel.onclick=()=>{pendingGlyphs=null;box.hidden=true;box.replaceChildren();draftHash();lockAssignment(false);glyphStatus('Modifiche dal Generatore annullate. Bozza originale conservata.');};
+ box.append(accept,cancel);lockAssignment(true);
+}
+function restoreRiteDraft(){
+ const returning=location.hash.startsWith('#rito=');
+ if(!returning&&location.hash!=='#bozza-rito')return;
+ try{
+  const saved=JSON.parse(sessionStorage.getItem(riteDraftKey)||'null');
+  if(!saved||saved.version!==1||!Array.isArray(saved.mages)||!saved.mages.length||!Number.isInteger(saved.off)||saved.off<0||saved.off>=saved.mages.length||saved.mages.some(m=>!m||!Array.isArray(m.lines)))throw Error('Bozza temporanea del Rito non disponibile in questa scheda');
+  mages=saved.mages;off=saved.off;refresh();
+  if(!returning){glyphStatus('Bozza temporanea del Rito ripristinata.');return;}
+  const incoming=validateRiteGlyphs(JSON.parse(decodeURIComponent(location.hash.slice(6))),allow,mages.length);
+  if(incoming.some(l=>l.mage===undefined))requestGlyphAssignments(incoming);else finishGlyphReturn(incoming);
+ }catch(e){glyphStatus('Importazione non applicata: '+e.message+'. I contributi non sono stati sostituiti.');}
+}
+$('glyph').onclick=()=>{
+ try{
+  const lines=validateRiteGlyphs(riteGlyphLines(mages),allow,mages.length);
+  if(!lines.length)throw Error('Aggiungi almeno una Armonica');
+  saveRiteDraft();draftHash();
+  location.href='glifi.html#rito='+encodeURIComponent(JSON.stringify(lines));
+ }catch(e){glyphStatus('Esportazione non riuscita: '+e.message);}
+};
+
 $('officiant').onchange=e=>{off=Number(e.target.value);refresh()};
 $('add-mage').onclick=()=>{mages.push(newMage());refresh()};
 (async()=>{
@@ -193,7 +277,7 @@ $('add-mage').onclick=()=>{mages.push(newMage());refresh()};
   by=Object.fromEntries(A.map(a=>[a.id,a]));
   allow=A.filter(a=>!['Formulazione','Tecnica'].includes(a.categoria)&&
    !['OKET','TERO','MEN GIR','MEN AGON','MEN HEMA'].includes(a.id));
-  loadProfiles();refresh();
+  loadProfiles();refresh();restoreRiteDraft();
  }catch(e){$('results').textContent='Impossibile caricare il catalogo: '+e.message;$('results').className='err'}
 })();
 </script>
