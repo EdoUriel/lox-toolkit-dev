@@ -64,9 +64,14 @@ check('Rito disallows incompatible ordinary modes',()=>{
  const start=script.indexOf('allow=A.filter('),end=script.indexOf(';',start);
  assert(start>=0&&end>start,'missing filter');
  const allowed=new Function('A','return '+script.slice(start+'allow='.length,end))(catalog);
- for(const id of ['TAKI','SINTO','ETO','SKEDIA','KEFON','SIGE','KENT','OKET','TERO','MEN GIR','MEN AGON','MEN HEMA','THAS ASTEN']){
+ for(const id of ['TAKI','SINTO','ETO','SKEDIA','KEFON','SIGE','KENT','OKET','TERO','MEN GIR','MEN AGON','MEN HEMA']){
   assert(!allowed.some(a=>a.id===id),'Prohibited harmonic available: '+id);
  }
+});
+check('Debolezza modulare: potenza unica e minimo tre livelli',()=>{
+ const r=measure(mk([['THAS ASTEN',5]]));
+ assert.equal(r.used.Thanatos,5);assert.equal(r.naga,5);assert.equal(r.pm,5);assert.equal(r.count,5);assert.deepEqual(r.errors,[]);
+ assert(measure(mk([['THAS ASTEN',2]])).errors.some(e=>e.includes('almeno 3 livelli')));
 });
 console.log('LOX §4.13 regression: '+(checks-fail)+'/'+checks+' checks passed');
 if(failures.length){failures.forEach(x=>console.error('FAIL '+x));process.exitCode=1;}
