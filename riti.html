@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LOX • Riti Collettivi</title>
+<style>
+*{box-sizing:border-box}
+body{background:#061e2c;color:#e0a36b;font:16px Georgia,serif;max-width:1150px;margin:25px auto;padding:0 16px}
+section,.mage{border:1px solid #80532f;background:#0b2939;border-radius:8px;padding:15px;margin:13px 0}
+a{color:#e0a36b}h1,h2,h3{margin:8px 0 12px}
+p,small{color:#c3a78a}button,input,select{font:inherit;background:#102e3e;color:#e0a36b;border:1px solid #8e633e;border-radius:5px;padding:8px;max-width:100%}
+button{cursor:pointer}button:disabled{opacity:.5;cursor:default}
+input[type=number]{width:90px}label{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap;margin:5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}
+.metric{border:1px solid #80532f;border-radius:5px;text-align:center;padding:12px}
+.metric strong{display:block;color:#f5cf9f;font-size:27px}
+.ok{color:#a8d7b4}.err{color:#ffb1a3}
+.line{display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid #385167}
+.line span{flex:1;min-width:220px}
+summary{cursor:pointer;padding:7px 0}
+h1 small{font-size:14px}
+#results{white-space:pre-wrap;line-height:1.55}
+.numbers input{width:72px}
+header{display:flex;align-items:center;gap:15px;flex-wrap:wrap}
+.notice{padding:10px;border:1px solid #8e633e;border-radius:6px;color:#edc59d}
+@media(max-width:600px){body{padding:0 10px}.line span{min-width:100%}}
+</style>
+</head>
+<body>
+<header><a href="index.html">← Laboratorio Arcano</a><h1>LOX · Riti Collettivi <small>Capitolo 4.13</small></h1></header>
+<section>
+<p>Composizione comunitaria di una sola Darmaequazione. Ogni partecipante formula le proprie Armoniche usando Gestualità e Tono. Il Tempo di Formulazione è determinato dalle Fasi del Rito e non occupa Erudizione.</p>
+<div class="notice">I Profili vengono letti dal Laboratorio esclusivamente per compilare i dati iniziali. Questa pagina non modifica e non salva Profili o Grimori. Il valore «PM disponibili» deve corrispondere alla riserva effettiva del Mago prima del Rito.</div>
+<div class="grid"><label>Officiante <select id="officiant"></select></label><div><button id="add-mage">Aggiungi partecipante</button></div></div>
+</section>
+<div id="participants"></div>
+<section><h2>Verifica del Rito</h2><div id="metrics" class="grid"></div><div id="results" role="status" aria-live="polite"></div></section>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+let A=[],by={},allow=[],profiles=[],mages=[],off=0;
+const elements=['Pyros','Idros','Lithos','Stratos','Energon','Morphe','Zoe','Thanatos'];
+const clone=x=>JSON.parse(JSON.stringify(x));
+const maxPM=p=>2*p.INT+p.DET+p.CAR+p.FAT;
+const money=x=>x>=4000?5:x>=2400?4:x>=1200?3:x>=600?2:x>=300?1:0;
+const N=(v)=>Math.max(0,Number.isFinite(+v)?Math.trunc(+v):0);
+function make(tag,content='',cls=''){let e=document.createElement(tag);e.textContent=content;e.className=cls;return e}
+function option(parent,value,label){let x=document.createElement('option');x.value=value;x.textContent=label;parent.append(x)}
+function field(label,value,onchange,min=0,max=99999){
+ let w=make('label',label),x=document.createElement('input');x.type='number';x.min=min;x.max=max;x.step=1;x.value=value;
+ x.addEventListener('change',()=>onchange(N(x.value)));w.append(x);return w;
+}
+function newMage(profileIndex=0){
+ const p=profiles[profileIndex]||profiles[0];
+ return {profileIndex, name:p.name||'Mago',INT:N(p.INT),DET:N(p.DET),FAT:N(p.FAT),CAR:N(p.CAR),
+  eru:Object.fromEntries(elements.map(e=>[e,N(p.eru?.[e])])),
+  pmAvailable:maxPM(p),simValue:0,sacrifice:false,lines:[]};
+}
+function loadProfiles(){
+ try{const x=JSON.parse(localStorage.getItem('lox.arcano.profiles.v1')||'null');if(Array.isArray(x))profiles=x.filter(v=>v&&typeof v==='object')}catch{}
+ if(!profiles.length)profiles=[{name:'Nuovo Mago',INT:2,DET:2,FAT:2,CAR:2,eru:Object.fromEntries(elements.map(e=>[e,0]))}];
+ mages=[newMage()];
+}
+function updateOff(){
+ const s=$('officiant');s.replaceChildren();
+ mages.forEach((m,i)=>option(s,i,(i+1)+'. '+m.name));
+ off=Math.min(off,mages.length-1);s.value=off;
+ const capacity=mages[off]?.INT+mages[off]?.DET||0;
+ $('add-mage').disabled=mages.length>=1+capacity;
+}
+function refresh(){updateOff();$('participants').replaceChildren();mages.forEach((m,i)=>drawMage(m,i));verify()}
+function drawMage(m,i){
+ const card=make('section','','mage');
+ const header=make('div');header.style.display='flex';header.style.justifyContent='space-between';header.style.gap='10px';
+ const title=make('h2',(i+1)+'. '+m.name+(i===off?' · Officiante':''));header.append(title);
+ if(mages.length>1){let del=make('button','Rimuovi');del.onclick=()=>{mages.splice(i,1);if(off>=mages.length)off=mages.length-1;refresh()};header.append(del)}
+ card.append(header);
+ const sel=make('select');profiles.forEach((p,k)=>option(sel,k,p.name||'Mago '+(k+1)));
+ sel.value=m.profileIndex;sel.onchange=()=>{mages[i]=newMage(Number(sel.value));refresh()};
+ let selectLabel=make('label','Profilo del Laboratorio');selectLabel.append(sel);card.append(selectLabel);
+ const detail=make('details');detail.append(make('summary','Caratteristiche ed Erudizione (modifiche solo per questa simulazione)'));
+ const grid=make('div','','grid');
+ for(const k of ['INT','DET','FAT','CAR'])grid.append(field(k,m[k],v=>{const before=maxPM(m);m[k]=v;if(m.pmAvailable===before)m.pmAvailable=maxPM(m);updateOff();verify()},0,99));
+ for(const k of elements)grid.append(field('Erudizione '+k,m.eru[k],v=>{m.eru[k]=v;verify()},0,999));
+ detail.append(grid);card.append(detail);
+ const resources=make('div','','grid');
+ resources.append(field('PM disponibili',m.pmAvailable,v=>{m.pmAvailable=v;verify()},0,999999));
+ resources.append(field('Valore Simulacri (monete)',m.simValue,v=>{m.simValue=v;verify()},0,99999999));
+ let label=make('label','Sacrificio di creatura viva (−5)');
+ let check=document.createElement('input');check.type='checkbox';check.checked=m.sacrifice;check.onchange=()=>{m.sacrifice=check.checked;verify()};label.prepend(check);resources.append(label);card.append(resources);
+ const block=make('div');block.append(make('h3','Armoniche apportate'));
+ for(let j=0;j<m.lines.length;j++){
+  const l=m.lines[j],a=by[l.code];const line=make('div','','line');
+  line.append(make('span',a.nome+' · '+a.famiglia));
+  line.append(field('Quantità',l.qty,v=>{l.qty=v;verify()},1,999));
+  const b=make('button','Elimina');b.onclick=()=>{m.lines.splice(j,1);refresh()};line.append(b);block.append(line);
+ }
+ const picker=make('div','','line');
+ const select=make('select');const grouped=new Map();
+ for(const a of allow){if(!grouped.has(a.famiglia))grouped.set(a.famiglia,[]);grouped.get(a.famiglia).push(a)}
+ for(const [famiglia,items] of grouped){
+  const g=document.createElement('optgroup');g.label=famiglia;
+  items.sort((a,b)=>a.nome.localeCompare(b.nome,'it')).forEach(a=>option(g,a.id,a.nome+' · costo '+a.testo_costo_fonte));
+  select.append(g);
+ }
+ const add=make('button','Aggiungi Armonica');add.onclick=()=>{
+  const a=by[select.value],existing=m.lines.find(l=>l.code===a.id);
+  if(existing){existing.qty+=1}else m.lines.push({code:a.id,qty:1});
+  refresh();
+ };
+ picker.append(select,add);block.append(picker);card.append(block);$('participants').append(card);
+}
+function measure(m){
+ const errors=[],used=Object.fromEntries(elements.map(e=>[e,0]));
+ let neutral=0,base=0,refine=0,count=0;
+ for(const l of m.lines){
+  const a=by[l.code],q=l.qty;count+=q;
+  if(!a){errors.push('Armonica sconosciuta '+l.code);continue}
+  if(!Number.isInteger(q)||q<1||(!a.grafica.quantita_modificabile&&q!==1))errors.push('Quantità non valida: '+a.nome);
+  const c=a.costo_erudizione_unitario;
+  if(!Number.isFinite(c)){errors.push('Costo non definito: '+a.nome);continue}
+  if(a.elemento)used[a.elemento]+=c*q;else neutral+=c*q;
+  if(a.id==='KAT')refine+=q;else base+=c*q;
+  if(a.id==='THAS ASTEN')errors.push('Debolezza: occorre distinguere gradi e D10; ripartizione non supportata');
+ }
+ for(const e of elements)if(used[e]>(m.eru[e]||0))errors.push('Erudizione insufficiente: '+e);
+ const free=elements.reduce((sum,e)=>sum+Math.max(0,(m.eru[e]||0)-used[e]),0);
+ if(neutral>free)errors.push('Erudizione neutra insufficiente: '+neutral+' richiesti, '+free+' disponibili');
+ const totalE=elements.reduce((sum,e)=>sum+(m.eru[e]||0),0);
+ if(totalE>Math.floor((m.INT+m.DET)*1.5))errors.push('Erudizione assegnata oltre il totale del profilo');
+ const discount=m.sacrifice?5:money(m.simValue);
+ const naga=Math.max(1,base-discount),pm=Math.max(1,naga-refine);
+ const maxNaga=Math.min(10,m.FAT);
+ if(naga>maxNaga)errors.push('Naga individuale '+naga+' supera FAT naturale/massimo '+maxNaga);
+ return {errors,used,neutral,base,refine,discount,naga,pm,count};
+}
+function verify(){
+ const errors=[],results=mages.map(measure);
+ const officiant=mages[off];
+ if(mages.length<2)errors.push('Il Rito richiede più Maghi');
+ if(mages.length-1>officiant.INT+officiant.DET)errors.push('Partecipanti oltre il limite di Magia dell’Officiante');
+ let vectors=0,effects=0;const kinds=new Set();
+ mages.forEach((m,i)=>{
+  const r=results[i];
+  for(const err of r.errors)errors.push(m.name+': '+err);
+  for(const l of m.lines){
+   const a=by[l.code];if(!a)continue;
+   if(a.categoria==='Vettore')vectors++;
+   else if(a.categoria!=='Accessoria')effects++;
+   if(a.elemento)kinds.add(a.elemento);
+  }
+  if(!r.count)errors.push(m.name+': nessuna Armonica apportata');
+ });
+ if(vectors!==1)errors.push('È necessario esattamente un Vettore nell’intera Darmaequazione');
+ if(!effects)errors.push('Manca un effetto nella Darmaequazione');
+ const phases=Math.max(0,...results.map(r=>r.count)),minutes=phases*30;
+ const naga=results.reduce((a,r)=>a+r.naga,0);
+ const totalPM=results.map(r=>{
+  const maintenance=Math.max(1,Math.floor(r.pm*2/3));
+  return {maintenance,total:maintenance*phases+r.pm};
+ });
+ mages.forEach((m,i)=>{
+  if(totalPM[i].total>m.pmAvailable)
+   errors.push(m.name+': PM insufficienti per completare il Rito ('+totalPM[i].total+' richiesti, '+m.pmAvailable+' disponibili)');
+ });
+ const metrics=$('metrics');metrics.replaceChildren();
+ for(const [label,val] of [['Naga complessivo',naga],['Eridu',kinds.size],['Magia dell’Officiante',officiant.INT+officiant.DET],['Fasi',phases],['Durata',minutes+' minuti'],['Partecipanti',mages.length]]){
+  const m=make('div','','metric');m.append(make('span',label),make('strong',String(val)));metrics.append(m);
+ }
+ const out=$('results');out.replaceChildren();
+ out.append(make('h3',errors.length?'Rito non formulabile':'Rito formulabile',errors.length?'err':'ok'));
+ for(const error of errors)out.append(make('div','• '+error,'err'));
+ out.append(make('h3','Contributi individuali'));
+ mages.forEach((m,i)=>{
+  const r=results[i],cost=totalPM[i];
+  const msg=m.name+': Naga '+r.naga+' (Simulacro −'+r.discount+'); PM finali '+r.pm+'; mantenimento '+cost.maintenance+' PM per Fase × '+phases+'; PM totali necessari '+cost.total+' / '+m.pmAvailable+' disponibili; '+r.count+' Armoniche';
+  out.append(make('div',msg));
+ });
+ out.append(make('p','Se un partecipante interrompe il Rito, i PM già spesi sono perduti e i Simulacri non vengono consumati. Se il Rito è completato, i Simulacri vengono consumati; la Darmaequazione si risolve immediatamente.'));
+ out.append(make('p','I costi riportati sono quelli necessari per completare tutte le Fasi più il costo finale di ciascun Mago. La disponibilità dei PM è verificata sull’intera procedura, senza simulare interruzioni intermedie.'));
+}
+$('officiant').onchange=e=>{off=Number(e.target.value);refresh()};
+$('add-mage').onclick=()=>{mages.push(newMage());refresh()};
+(async()=>{
+ try{
+  const res=await fetch('catalogo.json',{cache:'no-store'});if(!res.ok)throw new Error('HTTP '+res.status);
+  const data=await res.json();A=data.armoniche||[];
+  if(A.length!==103)throw new Error('Catalogo incompleto ('+A.length+')');
+  by=Object.fromEntries(A.map(a=>[a.id,a]));
+  allow=A.filter(a=>!['Formulazione','Tecnica'].includes(a.categoria)&&
+   !['OKET','TERO','MEN GIR','MEN AGON','MEN HEMA','THAS ASTEN'].includes(a.id));
+  loadProfiles();refresh();
+ }catch(e){$('results').textContent='Impossibile caricare il catalogo: '+e.message;$('results').className='err'}
+})();
+</script>
+</body></html>
